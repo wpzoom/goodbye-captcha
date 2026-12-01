@@ -110,8 +110,7 @@ final class GdbcPluginHealth
 		$arrRows = array();
 		foreach(self::getInstalledPlugins() as $slug => $arrPlugin)
 		{
-			$arrResult = isset($arrCache[$slug]) ? $arrCache[$slug] : array('Status' => '', 'Checked' => 0);
-			$arrRows[] = array_merge($arrResult, $arrPlugin, array('Slug' => $slug));
+			$arrRows[] = array_merge(self::getResult($slug, $arrPlugin, $arrCache), $arrPlugin, array('Slug' => $slug));
 		}
 
 		usort($arrRows, function($a, $b) use ($arrOrder) {
@@ -151,13 +150,15 @@ final class GdbcPluginHealth
 	 */
 	public static function isEnabled()
 	{
+		$isTurnedOff = (bool)GdbcSettingsAdminModule::getInstance()->getOption(GdbcSettingsAdminModule::OPTION_DISABLE_PLUGIN_CHECK);
+
 		/**
 		 * Filters whether WPBruiser checks installed plugins against WordPress.org.
 		 *
 		 * @since 3.6.0
-		 * @param bool $isEnabled Default true.
+		 * @param bool $isEnabled True unless the check is turned off in WPBruiser's settings.
 		 */
-		return (bool)apply_filters('wpbruiser_plugin_health_enabled', true);
+		return (bool)apply_filters('wpbruiser_plugin_health_enabled', !$isTurnedOff);
 	}
 
 	/**
@@ -365,10 +366,11 @@ final class GdbcPluginHealth
 
 		foreach(self::getInstalledPlugins() as $slug => $arrPlugin)
 		{
-			if(!isset($arrCache[$slug]['Status']) || !in_array($arrCache[$slug]['Status'], array(self::STATUS_CLOSED, self::STATUS_ABANDONED), true))
+			$arrResult = self::getResult($slug, $arrPlugin, $arrCache);
+			if(!in_array($arrResult['Status'], array(self::STATUS_CLOSED, self::STATUS_ABANDONED), true))
 				continue;
 
-			$arrIssues[] = array_merge($arrCache[$slug], $arrPlugin, array('Slug' => $slug));
+			$arrIssues[] = array_merge($arrResult, $arrPlugin, array('Slug' => $slug));
 		}
 
 		usort($arrIssues, function($a, $b) {
@@ -379,6 +381,137 @@ final class GdbcPluginHealth
 		});
 
 		return $arrIssues;
+	}
+
+	/**
+	 * The lookup result of one installed plugin.
+	 *
+	 * Plugins are looked up by folder name, and a premium or custom plugin can share
+	 * its folder name with an unrelated plugin on WordPress.org. A closed or abandoned
+	 * result only stands when the directory's plugin looks like the installed one;
+	 * otherwise the plugin counts as not in the directory.
+	 *
+	 * @param string $slug      Plugin folder name.
+	 * @param array  $arrPlugin One of getInstalledPlugins().
+	 * @param array  $arrCache  The saved lookups.
+	 * @return array With Status ("" when not checked yet), Checked and the lookup details.
+	 */
+	private static function getResult($slug, array $arrPlugin, array $arrCache)
+	{
+		if(!isset($arrCache[$slug]['Status']))
+			return array('Status' => '', 'Checked' => 0);
+
+		$arrResult = $arrCache[$slug];
+
+		if(in_array($arrResult['Status'], array(self::STATUS_CLOSED, self::STATUS_ABANDONED), true) && !self::isDirectoryPlugin($arrPlugin, $arrResult))
+			$arrResult['Status'] = self::STATUS_UNLISTED;
+
+		return $arrResult;
+	}
+
+	/**
+	 * Whether the installed plugin is the one WordPress.org lists under its folder name.
+	 *
+	 * @param array $arrPlugin One of getInstalledPlugins().
+	 * @param array $arrResult Its closed or abandoned lookup result.
+	 * @return bool
+	 */
+	private static function isDirectoryPlugin(array $arrPlugin, array $arrResult)
+	{
+		// Closed as "unused": nothing was ever released under this name, so the
+		// installed plugin can't have come from WordPress.org.
+		if(self::STATUS_CLOSED === $arrResult['Status'] && isset($arrResult['Reason']) && 'unused' === $arrResult['Reason'])
+			return false;
+
+		// The plugin gets its updates from somewhere else.
+		if(self::hasOwnUpdater($arrPlugin['File']))
+			return false;
+
+		return self::isSameName($arrPlugin['Name'], isset($arrResult['Name']) ? $arrResult['Name'] : '');
+	}
+
+	/**
+	 * Whether something other than WordPress.org supplies the plugin's updates.
+	 *
+	 * Premium plugins add themselves to WordPress's list of plugin updates; the
+	 * entries that come from WordPress.org have an id such as "w.org/plugins/akismet".
+	 *
+	 * @param string $pluginFile Plugin file, such as "akismet/akismet.php".
+	 * @return bool
+	 */
+	private static function hasOwnUpdater($pluginFile)
+	{
+		static $updates = null;
+		if(null === $updates)
+			$updates = get_site_transient('update_plugins');
+
+		if(!is_object($updates))
+			return false;
+
+		foreach(array('response', 'no_update') as $list)
+		{
+			if(empty($updates->{$list}) || !is_array($updates->{$list}) || empty($updates->{$list}[$pluginFile]))
+				continue;
+
+			$entry = (object)$updates->{$list}[$pluginFile];
+			if(!isset($entry->id) || 0 !== strpos((string)$entry->id, 'w.org/'))
+				return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the installed plugin's name and the directory's name can be the same plugin.
+	 *
+	 * The two are rarely identical ("Yuzo - Related Posts" is "YUZO" in the directory),
+	 * so one word in common is enough. Names that can't be compared count as the same,
+	 * which keeps the warning.
+	 *
+	 * @param string $installedName Name in the plugin's header.
+	 * @param string $directoryName Name on WordPress.org.
+	 * @return bool
+	 */
+	private static function isSameName($installedName, $directoryName)
+	{
+		$arrInstalled = self::getNameWords($installedName);
+		$arrDirectory = self::getNameWords($directoryName);
+
+		if(empty($arrInstalled) || empty($arrDirectory))
+			return true;
+
+		// "WPForms" and "WP Forms".
+		$installed = implode('', $arrInstalled);
+		$directory = implode('', $arrDirectory);
+		if(min(strlen($installed), strlen($directory)) > 3 && (false !== strpos($installed, $directory) || false !== strpos($directory, $installed)))
+			return true;
+
+		// Words every other plugin name has say nothing.
+		$arrCommon = array('wp', 'wordpress', 'plugin', 'plugins', 'for', 'the', 'and', 'by', 'with', 'of', 'in', 'to', 'a', 'an', 'pro', 'premium', 'lite', 'free', 'plus', 'simple', 'easy', 'best', 'ultimate', 'advanced');
+
+		foreach(array_diff(array_intersect($arrInstalled, $arrDirectory), $arrCommon) as $word)
+		{
+			if(!is_numeric($word) && strlen($word) > 1)
+				return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * The words of a plugin name, in lower case.
+	 *
+	 * @param string $name Plugin name.
+	 * @return string[]
+	 */
+	private static function getNameWords($name)
+	{
+		$name = remove_accents(html_entity_decode((string)$name, ENT_QUOTES, 'UTF-8'));
+		$name = function_exists('mb_strtolower') ? mb_strtolower($name, 'UTF-8') : strtolower($name);
+
+		$arrWords = preg_split('/[^\p{L}\p{N}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
+
+		return is_array($arrWords) ? array_values(array_unique($arrWords)) : array();
 	}
 
 	/**

@@ -139,7 +139,12 @@ class GdbcCheckupAdminPage extends GdbcBaseAdminPage
 			<h2 class="gdbc-chk-section__title" id="gdbc-chk-plugins"><?php esc_html_e('Plugins', 'goodbye-captcha'); ?></h2>
 
 			<?php if(!$isPluginCheckOn) : ?>
-				<p class="gdbc-chk-note"><?php esc_html_e('The plugin check is turned off on this site.', 'goodbye-captcha'); ?></p>
+				<p class="gdbc-chk-note">
+					<?php esc_html_e('The plugin check is turned off on this site.', 'goodbye-captcha'); ?>
+					<?php if(GdbcSettingsAdminModule::getInstance()->getOption(GdbcSettingsAdminModule::OPTION_DISABLE_PLUGIN_CHECK)) : ?>
+						<a href="<?php echo esc_url(GdbcSummaryReport::getAdminPageUrl('settings')); ?>"><?php esc_html_e('Turn it on in Settings', 'goodbye-captcha'); ?></a>
+					<?php endif; ?>
+				</p>
 			</section>
 			<?php return; endif; ?>
 

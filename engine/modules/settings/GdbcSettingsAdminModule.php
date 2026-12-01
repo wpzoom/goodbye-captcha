@@ -37,6 +37,7 @@ class GdbcSettingsAdminModule extends GdbcBaseAdminModule
 	CONST OPTION_CACHE_DIR_PATH            = 'CacheDirPath';
 	CONST OPTION_HIDE_SUBSCRIBE_FORM       = 'HideSubscribeForm';
 	CONST OPTION_HIDE_ADMIN_FORM_NOTE      = 'HideAdminFormNote';
+	CONST OPTION_DISABLE_PLUGIN_CHECK      = 'DisablePluginCheck';
 
 	protected function __construct()
 	{
@@ -86,6 +87,12 @@ class GdbcSettingsAdminModule extends GdbcBaseAdminModule
 				'Value'       => NULL,
 				'LabelText'   => __('Hide the Protected Note on Forms', 'goodbye-captcha'),
 				'Description' => __('Administrators see a small note under each form WPBruiser protects. Visitors never see it.', 'goodbye-captcha'),
+				'InputType'   => MchGdbcHtmlUtils::FORM_ELEMENT_INPUT_CHECKBOX
+			),
+			self::OPTION_DISABLE_PLUGIN_CHECK => array(
+				'Value'       => NULL,
+				'LabelText'   => __('Turn Off the Plugin Check', 'goodbye-captcha'),
+				'Description' => __('Once a week WPBruiser looks up your plugins on WordPress.org and warns you about the ones that were closed or haven\'t been updated in over two years. Check this to stop the lookups and hide the warnings.', 'goodbye-captcha'),
 				'InputType'   => MchGdbcHtmlUtils::FORM_ELEMENT_INPUT_CHECKBOX
 			),
 			self::OPTION_TEST_MODE_ACTIVATED => array(

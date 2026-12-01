@@ -4,7 +4,7 @@ Tags: security, anti-spam, captcha, limit login attempts, brute force
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 3.7.0
+Stable tag: 3.7.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,7 +129,7 @@ The one external service is the WordPress.org plugin directory, for the plugin c
 * What is sent: the folder names of the plugins installed on your site (for example "contact-form-7"), one request per plugin, to api.wordpress.org. Plugins with an Update URI pointing somewhere other than WordPress.org are not sent. WordPress itself already sends this list to WordPress.org to check for updates.
 * When: about once a week per plugin, from the daily WP-Cron event, and when you open WPBruiser's Checkup screen or Tools > Site Health.
 * Why: to find plugins that WordPress.org has closed or that haven't been updated in over two years.
-* You can turn it off with `add_filter( 'wpbruiser_plugin_health_enabled', '__return_false' );`.
+* You can turn it off under WPBruiser > Settings ("Turn Off the Plugin Check"), or with `add_filter( 'wpbruiser_plugin_health_enabled', '__return_false' );`.
 * WordPress.org [privacy policy](https://wordpress.org/about/privacy/).
 
 = Support =
@@ -250,6 +250,10 @@ WPBruiser bundles the following third-party resources, each under its own licens
 The Integrations screen shows the icons the integrated plugins publish on WordPress.org (Gravity Forms: the icon of its official Gravity Forms CLI add-on). Plugin names and logos are trademarks of their owners and are used only to identify the integrations.
 
 == Changelog ==
+
+= 3.7.1 =
+- Fixed: the plugin check could warn that a premium or custom plugin was closed on WordPress.org when it only shared its folder name with an unrelated plugin there. A warning now shows only when the plugin in the directory looks like the installed one: the names have to match, the installed plugin must not get its updates from somewhere else, and names that were reserved on WordPress.org but never used are ignored.
+- New: a "Turn Off the Plugin Check" option on the Settings screen, which stops the weekly lookups and hides the warnings. The `wpbruiser_plugin_health_enabled` filter still works.
 
 = 3.7.0 =
 - Improved: each anti-spam token now works for one submission only, so a script can no longer copy one token and send a form over and over with it. The page fetches a new token after every submit, so visitors can still retry after an error or send a second message without reloading.
