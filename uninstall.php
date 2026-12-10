@@ -30,6 +30,7 @@ class GdbcUninstaller
 		GdbcSummaryReport::deleteState();
 		GdbcPluginHealth::deleteCache();
 		GdbcBruteGuardian::deleteSiteFlags();
+		GdbcAbilities::deleteOptions();
 
 		foreach(GdbcModulesController::getRegisteredModules() as $moduleName => $arrModuleInfo)
 		{

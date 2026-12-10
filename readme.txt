@@ -85,6 +85,10 @@ Using Contact Form 7, WPForms, WooCommerce, Easy Digital Downloads, Elementor Pr
 * Works with full-page caching: the token is requested fresh on every page view
 * The front-end script is a single small file, loaded deferred so it doesn't hold up page rendering
 
+= Works with AI =
+
+Connect Claude, ChatGPT or another AI assistant to your site with the free [WPZOOM AI Connect](https://wordpress.org/plugins/wpzoom-ai-connect/) plugin, then ask it how many spam attempts WPBruiser blocked this week, or which forms are not protected yet. WPBruiser registers its own abilities, so any MCP connector that supports the WordPress Abilities API can use them. They report counts only, never IP addresses or usernames, and they change settings only if you turn that on under WPBruiser > AI.
+
 = WPBruiser Pro =
 
 [WPBruiser Pro](https://www.wpzoom.com/plugins/wpbruiser/?utm_source=wporg&utm_medium=readme&utm_campaign=pro-section) is an add-on from WPZOOM that brings the same invisible check to the form, shop and newsletter plugins most sites run on. It adds its integrations to the Integrations screen you already know, so there is nothing new to learn, and it keeps every check on your own server.
@@ -131,6 +135,8 @@ The one external service is the WordPress.org plugin directory, for the plugin c
 * Why: to find plugins that WordPress.org has closed or that haven't been updated in over two years.
 * You can turn it off under WPBruiser > Settings ("Turn Off the Plugin Check"), or with `add_filter( 'wpbruiser_plugin_health_enabled', '__return_false' );`.
 * WordPress.org [privacy policy](https://wordpress.org/about/privacy/).
+
+The Install AI Connect button on the AI screen downloads the free WPZOOM AI Connect plugin from WordPress.org, as Plugins > Add New does, and only when you click it.
 
 = Support =
 
@@ -250,6 +256,9 @@ WPBruiser bundles the following third-party resources, each under its own licens
 The Integrations screen shows the icons the integrated plugins publish on WordPress.org (Gravity Forms: the icon of its official Gravity Forms CLI add-on). Plugin names and logos are trademarks of their owners and are used only to identify the integrations.
 
 == Changelog ==
+
+= Unreleased =
+- New: "AI" tab with example prompts and one-click setup of WPZOOM AI Connect
 
 = 3.7.1 =
 - Fixed: the plugin check could warn that a premium or custom plugin was closed on WordPress.org when it only shared its folder name with an unrelated plugin there. A warning now shows only when the plugin in the directory looks like the installed one: the names have to match, the installed plugin must not get its updates from somewhere else, and names that were reserved on WordPress.org but never used are ignored.

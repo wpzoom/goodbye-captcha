@@ -65,6 +65,8 @@ if(!class_exists('GoodByeCaptcha', false))
 			'GdbcReportsAdminPage'        => '/engine/admin/pages/GdbcReportsAdminPage.php',
 			'GdbcCheckupAdminPage'        => '/engine/admin/pages/GdbcCheckupAdminPage.php',
 			'GdbcWelcomeAdminPage'        => '/engine/admin/pages/GdbcWelcomeAdminPage.php',
+			'GdbcAiAdminPage'             => '/engine/admin/pages/GdbcAiAdminPage.php',
+			'GdbcAbilities'               => '/engine/GdbcAbilities.php',
 			'GdbcAdminNotice'             => '/engine/admin/GdbcAdminNotice.php',
 			'GdbcDbAccessController'      => '/engine/db-access/GdbcDbAccessController.php',
 			'GdbcBruteGuardian'           => '/engine/GdbcBruteGuardian.php',
@@ -203,6 +205,10 @@ if(!class_exists('GoodByeCaptcha', false))
 
 	require_once dirname(__FILE__) . '/engine/wpbruiser-extension-api.php';
 
+	// Offers the free WPZOOM AI Connect plugin on the AI screen. Shared by WPZOOM
+	// products: the newest copy on the site declares the class on `init`.
+	require_once dirname(__FILE__) . '/includes/class-wpzoom-ai-connect-installer.php';
+
 
 	if (defined('ABSPATH'))
 	{
@@ -231,5 +237,8 @@ if(!class_exists('GoodByeCaptcha', false))
 		add_action('pre_uninstall_plugin', array('GoodByeCaptcha', 'onPreUninstallPlugin'));
 
 		add_action('plugins_loaded', array('GoodByeCaptcha', 'startRunning'), 0);
+
+		// Abilities for AI assistants (WordPress 6.9+ Abilities API).
+		GdbcAbilities::init();
 	}
 }

@@ -52,6 +52,9 @@ final class GoodByeCaptchaAdmin extends MchGdbcBaseAdminPlugin
 		add_action( 'admin_init', array( 'GdbcBruteForceAdminModule', 'handleReleaseRequest' ) );
 		add_action( 'admin_init', array( 'GdbcLoginLockout', 'rememberCurrentUserIp' ) );
 
+		// The "Let AI Change Settings" switch on the AI screen.
+		add_action( 'admin_init', array( 'GdbcAiAdminPage', 'handleSaveRequest' ) );
+
 		// Old bookmarks to translated page addresses (before 3.6.1). WordPress refuses an
 		// unknown admin page while it builds the menu, before admin_init, and fires
 		// admin_page_access_denied just before it does.
@@ -126,6 +129,8 @@ final class GoodByeCaptchaAdmin extends MchGdbcBaseAdminPlugin
 				new GdbcCheckupAdminPage(__('Checkup', 'goodbye-captcha'), __('Security Checkup', 'goodbye-captcha'), self::$PLUGIN_SLUG),
 				new GdbcNotificationsAdminPage(__('Notifications', 'goodbye-captcha'), __('Notifications Settings', 'goodbye-captcha'), self::$PLUGIN_SLUG),
 				new GdbcReportsAdminPage(__('Reports', 'goodbye-captcha'), __('WPBruiser - Blocked Attempts', 'goodbye-captcha'), self::$PLUGIN_SLUG),
+				// Example prompts, WPZOOM AI Connect and the switch that lets AI change settings.
+				new GdbcAiAdminPage(__('AI', 'goodbye-captcha'), __('Manage WPBruiser with AI', 'goodbye-captcha'), self::$PLUGIN_SLUG),
 
 		);
 	}
