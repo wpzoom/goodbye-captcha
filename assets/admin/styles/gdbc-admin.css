@@ -2228,49 +2228,12 @@ div.wp-bruiser-extensions p.authors
     width: 22%;
 }
 
-/* AI screen */
+/* AI screen: the shared AI card sits inside the meta box, so it drops its own frame. */
 
-.gdbc-ai
+#gdbc-ai-metabox .wpzoom-aic-card
 {
-    max-width: 720px;
-}
-
-.gdbc-ai .gdbc-ai__intro
-{
-    margin-top: 0;
-    font-size: 14px;
-}
-
-.gdbc-ai .gdbc-ai__title
-{
-    margin: 20px 0 8px;
-    font-size: 14px;
-}
-
-.gdbc-ai__prompts
-{
-    margin: 0 0 20px;
-}
-
-.gdbc-ai__prompts li
-{
-    margin: 0 0 8px;
-    padding: 10px 14px;
-    background: #f6f7f7;
-    border-radius: 6px;
-}
-
-.gdbc-ai__connect .wpzoom-aic-status
-{
-    margin-left: 10px;
-}
-
-.gdbc-ai__connect .wpzoom-aic-status.is-error
-{
-    color: #b32d2e;
-}
-
-.gdbc-ai .gdbc-ai__more
-{
-    margin-bottom: 0;
+    max-width: none;
+    margin: 0;
+    padding: 8px 4px 4px;
+    border: 0;
 }

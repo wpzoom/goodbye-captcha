@@ -73,6 +73,9 @@ class GdbcAiAdminPage extends GdbcBaseAdminPage
 			'error_install'     => __('You are not allowed to install plugins on this site.', 'goodbye-captcha'),
 			'error_activate'    => __('You are not allowed to activate plugins on this site.', 'goodbye-captcha'),
 			'error_files'       => __('WordPress could not write the plugin files here.', 'goodbye-captcha'),
+			'works_with'        => __('Works with', 'goodbye-captcha'),
+			'learn_more'        => __('Learn more about AI Connect', 'goodbye-captcha'),
+			'unsupported'       => __('AI features need WordPress 6.9 or newer.', 'goodbye-captcha'),
 		);
 	}
 
@@ -94,33 +97,25 @@ class GdbcAiAdminPage extends GdbcBaseAdminPage
 		$isSupported = self::isSupported();
 		?>
 		<div class="gdbc-ai">
-			<p class="gdbc-ai__intro"><?php esc_html_e('Connect Claude or ChatGPT to this site with the free WPZOOM AI Connect plugin, then ask about WPBruiser in plain words. It asks you before it changes anything.', 'goodbye-captcha'); ?></p>
+			<?php
+			if(class_exists('WPZOOM_AI_Connect_Installer'))
+			{
+				WPZOOM_AI_Connect_Installer::card(array(
+					'source'         => self::AI_CONNECT_SOURCE,
+					'title'          => __('Manage WPBruiser with AI', 'goodbye-captcha'),
+					'text'           => __('Connect Claude or ChatGPT to this site with the free WPZOOM AI Connect plugin, then ask about WPBruiser in plain words. It asks you before it changes anything.', 'goodbye-captcha'),
+					'prompts'        => array(
+						__('How many spam attempts did WPBruiser block this week, and which forms did bots go for?', 'goodbye-captcha'),
+						__('Which of my forms are not protected by WPBruiser yet?', 'goodbye-captcha'),
+						__('Turn on WPBruiser protection for the comment form.', 'goodbye-captcha'),
+					),
+					'labels'         => self::getAiConnectLabels(),
+					'learn_more_url' => self::AI_CONNECT_URL,
+				));
+			}
+			?>
 
-			<?php if(!$isSupported) : ?>
-
-				<p><?php esc_html_e('AI features need WordPress 6.9 or newer.', 'goodbye-captcha'); ?></p>
-
-			<?php else : ?>
-
-				<h3 class="gdbc-ai__title"><?php esc_html_e('Things you can ask', 'goodbye-captcha'); ?></h3>
-				<ul class="gdbc-ai__prompts">
-					<li><?php esc_html_e('How many spam attempts did WPBruiser block this week, and which forms did bots go for?', 'goodbye-captcha'); ?></li>
-					<li><?php esc_html_e('Which of my forms are not protected by WPBruiser yet?', 'goodbye-captcha'); ?></li>
-					<li><?php esc_html_e('Turn on WPBruiser protection for the comment form.', 'goodbye-captcha'); ?></li>
-				</ul>
-
-				<?php if(class_exists('WPZOOM_AI_Connect_Installer') && WPZOOM_AI_Connect_Installer::can_act()) : ?>
-					<p class="gdbc-ai__connect">
-						<?php
-						WPZOOM_AI_Connect_Installer::button(array(
-							'source' => self::AI_CONNECT_SOURCE,
-							'class'  => 'button button-primary',
-							'labels' => self::getAiConnectLabels(),
-						));
-						?>
-					</p>
-				<?php endif; ?>
-
+			<?php if($isSupported) : ?>
 				<form method="post" action="">
 					<?php wp_nonce_field(self::NONCE_ACTION); ?>
 					<input type="hidden" name="gdbc_ai_save" value="1" />
@@ -137,12 +132,7 @@ class GdbcAiAdminPage extends GdbcBaseAdminPage
 					</table>
 					<?php submit_button(); ?>
 				</form>
-
 			<?php endif; ?>
-
-			<p class="gdbc-ai__more">
-				<a href="<?php echo esc_url(self::AI_CONNECT_URL); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Learn more', 'goodbye-captcha'); ?><span class="screen-reader-text"> <?php esc_html_e('(opens in a new tab)', 'goodbye-captcha'); ?></span></a>
-			</p>
 		</div>
 		<?php
 	}
