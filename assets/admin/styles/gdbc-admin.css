@@ -2227,3 +2227,13 @@ div.wp-bruiser-extensions p.authors
 {
     width: 22%;
 }
+
+/* AI screen: the shared AI card sits inside the meta box, so it drops its own frame. */
+
+#gdbc-ai-metabox .wpzoom-aic-card
+{
+    max-width: none;
+    margin: 0;
+    padding: 8px 4px 4px;
+    border: 0;
+}

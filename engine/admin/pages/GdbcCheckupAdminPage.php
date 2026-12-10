@@ -275,11 +275,12 @@ class GdbcCheckupAdminPage extends GdbcBaseAdminPage
 	/**
 	 * Every protection, grouped, with whether it's on.
 	 *
-	 * IsOn is null for a Pro protection while Pro isn't active.
+	 * IsOn is null for a Pro protection while Pro isn't active. Also read by the
+	 * wpbruiser/get-protection-settings ability.
 	 *
 	 * @return array[]
 	 */
-	private static function getProtections()
+	public static function getProtections()
 	{
 		$bruteForce = GdbcModulesController::getAdminModuleInstance(GdbcModulesController::MODULE_BRUTE_FORCE);
 		$tweaks     = GdbcModulesController::getAdminModuleInstance(GdbcModulesController::MODULE_WORDPRESS_TWEAKS);
