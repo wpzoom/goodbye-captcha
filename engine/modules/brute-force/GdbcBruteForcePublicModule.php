@@ -58,7 +58,7 @@ class GdbcBruteForcePublicModule extends GdbcBasePublicModule
 
 	public function checkRestAPIUserEnumeration($response, $handler, $request)
 	{
-		if(current_user_can('list_users') || !class_exists('WP_REST_Users_Controller'))
+		if(!class_exists('WP_REST_Users_Controller') || $this->canCurrentUserReadUsers())
 			return $response;
 
 		$route = $request->get_route();
@@ -98,6 +98,34 @@ class GdbcBruteForcePublicModule extends GdbcBasePublicModule
 
 		return $response;
 
+	}
+
+	/**
+	 * Whether the REST API may show users to the current user. Anyone who can edit other
+	 * people's content needs it: the block editor fills its Author field from there.
+	 * WordPress still applies its own permission checks afterwards.
+	 *
+	 * @return bool
+	 */
+	private function canCurrentUserReadUsers()
+	{
+		if(!is_user_logged_in())
+			return false;
+
+		if(current_user_can('list_users'))
+			return true;
+
+		$settingsModuleInstance = GdbcModulesController::getPublicModuleInstance(GdbcModulesController::MODULE_SETTINGS);
+		if(null !== $settingsModuleInstance && $settingsModuleInstance->getOption(GdbcSettingsAdminModule::OPTION_DISABLE_IF_USER_LOGGED_IN))
+			return true;
+
+		foreach(get_post_types(array('show_in_rest' => true), 'objects') as $postType)
+		{
+			if(post_type_supports($postType->name, 'author') && current_user_can($postType->cap->edit_others_posts))
+				return true;
+		}
+
+		return false;
 	}
 
 	public function checkoEmbedUserEnumeration($postInfo)
