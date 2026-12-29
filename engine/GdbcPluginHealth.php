@@ -541,8 +541,7 @@ final class GdbcPluginHealth
 			);
 		}
 
-		$closedDate = !empty($arrIssue['ClosedDate']) ? strtotime($arrIssue['ClosedDate'] . ' 12:00:00 UTC') : false;
-		$date       = false !== $closedDate ? wp_date(get_option('date_format'), $closedDate) : '';
+		$date = self::getClosedDate($arrIssue);
 
 		$arrReasons = array(
 			'security-issue'                => __('for a security issue', 'goodbye-captcha'),
@@ -568,6 +567,19 @@ final class GdbcPluginHealth
 			$text .= ' ' . __('The closure is temporary, pending a review.', 'goodbye-captcha');
 
 		return $text;
+	}
+
+	/**
+	 * The date WordPress.org closed the plugin, in the site's date format.
+	 *
+	 * @param array $arrIssue One of getIssues().
+	 * @return string Empty when not known.
+	 */
+	private static function getClosedDate(array $arrIssue)
+	{
+		$closedDate = !empty($arrIssue['ClosedDate']) ? strtotime($arrIssue['ClosedDate'] . ' 12:00:00 UTC') : false;
+
+		return false !== $closedDate ? (string)wp_date(get_option('date_format'), $closedDate) : '';
 	}
 
 	/**
@@ -634,6 +646,8 @@ final class GdbcPluginHealth
 		if(!current_user_can('activate_plugins'))
 			return;
 
+		add_action('admin_head-plugins.php', array(__CLASS__, 'printPluginRowStyles'));
+
 		foreach(self::getIssues() as $arrIssue)
 		{
 			if(self::STATUS_CLOSED !== $arrIssue['Status'])
@@ -646,6 +660,90 @@ final class GdbcPluginHealth
 	}
 
 	/**
+	 * Styles of the warning rows. Removes the line between a plugin and its warning,
+	 * as WordPress does for its own update notices.
+	 */
+	public static function printPluginRowStyles()
+	{
+		echo '<style>'
+			. '#the-list tr:has(+ .gdbc-closed-plugin-row) > *{box-shadow:none}'
+			. '.gdbc-closed-plugin-row .notice .gdbc-closed-plugin-source{margin-top:0;font-size:12px;color:#50575e}'
+			. '</style>';
+	}
+
+	/**
+	 * What the warning row says about a closed plugin.
+	 *
+	 * @param array $arrIssue One of getIssues().
+	 * @return array With Level ("error" or "warning"), Title, Text and HasReplacement.
+	 */
+	private static function getPluginRowMessage(array $arrIssue)
+	{
+		$reason      = isset($arrIssue['Reason']) ? $arrIssue['Reason'] : '';
+		$isTemporary = !empty($arrIssue['Temporary']);
+		$isMerged    = 'merged-into-core' === $reason;
+		$date        = self::getClosedDate($arrIssue);
+
+		/* translators: %s: date. */
+		$closedText = '' !== $date ? sprintf(__('WordPress.org closed it on %s.', 'goodbye-captcha'), $date) : '';
+
+		switch(true)
+		{
+			case 'security-issue' === $reason :
+				/* translators: %s: plugin name. */
+				$title = __('%s was closed for a security issue.', 'goodbye-captcha');
+				break;
+
+			case $isMerged :
+				/* translators: %s: plugin name. */
+				$title      = __('%s is no longer needed.', 'goodbye-captcha');
+				$closedText = __('Its features are now part of WordPress.', 'goodbye-captcha');
+				break;
+
+			case 'author-request' === $reason && !$isTemporary :
+				/* translators: %s: plugin name. */
+				$title      = __('%s is no longer maintained.', 'goodbye-captcha');
+				$closedText = '' !== $date
+					/* translators: %s: date. */
+					? sprintf(__('Its author closed it on WordPress.org on %s.', 'goodbye-captcha'), $date)
+					: __('Its author closed it on WordPress.org.', 'goodbye-captcha');
+				break;
+
+			case 'guideline-violation' === $reason :
+				/* translators: %s: plugin name. */
+				$title = __('%s was closed for breaking the WordPress.org plugin guidelines.', 'goodbye-captcha');
+				break;
+
+			case 'licensing-trademark-violation' === $reason :
+				/* translators: %s: plugin name. */
+				$title = __('%s was closed for a licensing or trademark problem.', 'goodbye-captcha');
+				break;
+
+			default :
+				/* translators: %s: plugin name. */
+				$title = __('%s was closed on WordPress.org.', 'goodbye-captcha');
+		}
+
+		$arrText = array($closedText);
+
+		if($isTemporary)
+			$arrText[] = __('The closure is temporary, pending a review.', 'goodbye-captcha');
+		elseif(!$isMerged && 'author-request' !== $reason)
+			$arrText[] = __('It no longer gets updates.', 'goodbye-captcha');
+
+		// On a network, a plugin that looks inactive here can be active on one of the sites.
+		if(!$arrIssue['IsActive'] && !is_multisite() && current_user_can('delete_plugins'))
+			$arrText[] = $isMerged ? __('It is inactive here, so you can delete it.', 'goodbye-captcha') : __('It is inactive here, so delete it if you don\'t need it.', 'goodbye-captcha');
+
+		return array(
+			'Level'          => 'security-issue' === $reason ? 'error' : 'warning',
+			'Title'          => sprintf($title, $arrIssue['Name']),
+			'Text'           => implode(' ', array_filter($arrText)),
+			'HasReplacement' => !$isTemporary && !$isMerged,
+		);
+	}
+
+	/**
 	 * @param array $arrIssue One of getIssues().
 	 */
 	public static function renderPluginRowNotice(array $arrIssue)
@@ -653,12 +751,19 @@ final class GdbcPluginHealth
 		$listTable = _get_list_table('WP_Plugins_List_Table');
 		$columns   = $listTable ? $listTable->get_column_count() : 4;
 
-		$message = self::describeIssue($arrIssue) . ' ' . __('It no longer gets updates or security fixes, so it is safest to replace it or delete it.', 'goodbye-captcha');
+		$arrMessage = self::getPluginRowMessage($arrIssue);
 
-		echo '<tr class="plugin-update-tr' . ($arrIssue['IsActive'] ? ' active' : '') . '"><td colspan="' . esc_attr((string)$columns) . '" class="plugin-update colspanchange">';
-		echo '<div class="notice inline notice-error notice-alt"><p>';
-		echo '<strong>' . esc_html__('WPBruiser:', 'goodbye-captcha') . '</strong> ' . esc_html($message);
-		echo '</p></div></td></tr>';
+		echo '<tr class="plugin-update-tr gdbc-closed-plugin-row' . ($arrIssue['IsActive'] ? ' active' : '') . '"><td colspan="' . esc_attr((string)$columns) . '" class="plugin-update colspanchange">';
+		echo '<div class="notice inline notice-' . esc_attr($arrMessage['Level']) . ' notice-alt"><p>';
+		echo '<strong>' . esc_html($arrMessage['Title']) . '</strong> ' . esc_html($arrMessage['Text']);
+
+		if($arrMessage['HasReplacement'] && current_user_can('install_plugins'))
+		{
+			$searchUrl = add_query_arg(array('tab' => 'search', 'type' => 'term', 's' => rawurlencode($arrIssue['Name'])), network_admin_url('plugin-install.php'));
+			echo ' <a href="' . esc_url($searchUrl) . '">' . esc_html__('Find a replacement', 'goodbye-captcha') . '</a>';
+		}
+
+		echo '</p><p class="gdbc-closed-plugin-source">' . esc_html__('Checked by WPBruiser', 'goodbye-captcha') . '</p></div></td></tr>';
 	}
 
 	/**
